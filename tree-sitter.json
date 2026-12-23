@@ -6,17 +6,14 @@
       "camelcase": "Snakemake",
       "title": "snakemake",
       "scope": "source.snakemake",
-      "file-types": [
-        "Snakefile",
-        "smk"
-      ],
+      "file-types": ["Snakefile", "smk"],
       "injection-regex": "^snakemake$",
       "class-name": "TreeSitterSnakemake",
       "highlights": "queries/snakemake/highlights.scm"
     }
   ],
   "metadata": {
-    "version": "2.1.0",
+    "version": "2.1.1",
     "license": "MIT",
     "description": "snakemake grammar for tree-sitter, based on tree-sitter-python",
     "authors": [
@@ -25,16 +22,7 @@
       }
     ],
     "links": {
-      "repository": "https://github.com/osthomas/tree-sitter-snakemake"
+      "repository": "https://github.com/grammar-grove/tree-sitter-snakemake"
     }
-  },
-  "bindings": {
-    "c": true,
-    "go": true,
-    "node": true,
-    "python": true,
-    "rust": true,
-    "swift": true,
-    "zig": false
   }
 }

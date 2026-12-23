@@ -1,26 +1,17 @@
 name: CI
-
 on:
   push:
-    branches:
-      - main
-      - devel
+    branches: [main]
   pull_request:
-    branches:
-      - main
-      - devel
-
+  workflow_dispatch:
+permissions:
+  contents: read
 jobs:
-  ci:
-
-    runs-on: ubuntu-latest
-
-    steps:
-    - uses: actions/checkout@v3
-    - name: Node
-      uses: actions/setup-node@v3
-      with:
-        node-version: 16
-        cache: 'npm'
-    - run: npm ci
-    - run: npm test
+  grammar:
+    uses: grammar-grove/.github/.github/workflows/grammar-ci.yml@main
+  release:
+    needs: grammar
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
+    uses: grammar-grove/.github/.github/workflows/grammar-release.yml@main

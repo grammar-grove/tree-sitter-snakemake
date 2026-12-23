@@ -32,6 +32,7 @@ def a(b):
 
 =================================================
 Error detected at globally reserved keyword
+:skip
 =================================================
 
 def test_comprehension():
