@@ -1568,6 +1568,10 @@
             "named": false
           },
           {
+            "type": "containerized",
+            "named": false
+          },
+          {
             "type": "cwl",
             "named": false
           },
@@ -1597,6 +1601,10 @@
           },
           {
             "type": "input",
+            "named": false
+          },
+          {
+            "type": "inputflags",
             "named": false
           },
           {
@@ -1644,7 +1652,15 @@
             "named": false
           },
           {
+            "type": "outputflags",
+            "named": false
+          },
+          {
             "type": "params",
+            "named": false
+          },
+          {
+            "type": "pathvars",
             "named": false
           },
           {
@@ -1661,6 +1677,18 @@
           },
           {
             "type": "priority",
+            "named": false
+          },
+          {
+            "type": "replace_prefix",
+            "named": false
+          },
+          {
+            "type": "report",
+            "named": false
+          },
+          {
+            "type": "resource_scopes",
             "named": false
           },
           {
@@ -1708,15 +1736,19 @@
             "named": false
           },
           {
+            "type": "software",
+            "named": false
+          },
+          {
+            "type": "storage",
+            "named": false
+          },
+          {
             "type": "template_engine",
             "named": false
           },
           {
             "type": "threads",
-            "named": false
-          },
-          {
-            "type": "version",
             "named": false
           },
           {
@@ -1730,6 +1762,16 @@
           {
             "type": "wrapper",
             "named": false
+          }
+        ]
+      },
+      "tag": {
+        "multiple": false,
+        "required": false,
+        "types": [
+          {
+            "type": "identifier",
+            "named": true
           }
         ]
       }
@@ -1749,6 +1791,10 @@
         },
         {
           "type": "expression",
+          "named": true
+        },
+        {
+          "type": "generator_expression",
           "named": true
         },
         {
@@ -2912,7 +2958,7 @@
       },
       "name": {
         "multiple": false,
-        "required": true,
+        "required": false,
         "types": [
           {
             "type": "identifier",
@@ -4285,6 +4331,10 @@
     "named": false
   },
   {
+    "type": "containerized",
+    "named": false
+  },
+  {
     "type": "continue",
     "named": false
   },
@@ -4401,6 +4451,10 @@
     "named": false
   },
   {
+    "type": "inputflags",
+    "named": false
+  },
+  {
     "type": "integer",
     "named": true
   },
@@ -4486,11 +4540,19 @@
     "named": false
   },
   {
+    "type": "outputflags",
+    "named": false
+  },
+  {
     "type": "params",
     "named": false
   },
   {
     "type": "pass",
+    "named": false
+  },
+  {
+    "type": "pathvars",
     "named": false
   },
   {
@@ -4519,6 +4581,18 @@
   },
   {
     "type": "raise",
+    "named": false
+  },
+  {
+    "type": "replace_prefix",
+    "named": false
+  },
+  {
+    "type": "report",
+    "named": false
+  },
+  {
+    "type": "resource_scopes",
     "named": false
   },
   {
@@ -4574,6 +4648,14 @@
     "named": false
   },
   {
+    "type": "software",
+    "named": false
+  },
+  {
+    "type": "storage",
+    "named": false
+  },
+  {
     "type": "string_end",
     "named": true
   },
@@ -4607,10 +4689,6 @@
   },
   {
     "type": "use",
-    "named": false
-  },
-  {
-    "type": "version",
     "named": false
   },
   {

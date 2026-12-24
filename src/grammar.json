@@ -6051,6 +6051,59 @@
       "type": "CHOICE",
       "members": [
         {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "PREC",
+              "value": -3,
+              "content": {
+                "type": "ALIAS",
+                "content": {
+                  "type": "CHOICE",
+                  "members": [
+                    {
+                      "type": "STRING",
+                      "value": "print"
+                    },
+                    {
+                      "type": "STRING",
+                      "value": "exec"
+                    },
+                    {
+                      "type": "STRING",
+                      "value": "async"
+                    },
+                    {
+                      "type": "STRING",
+                      "value": "await"
+                    }
+                  ]
+                },
+                "named": true,
+                "value": "identifier"
+              }
+            },
+            {
+              "type": "ALIAS",
+              "content": {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "STRING",
+                    "value": "type"
+                  },
+                  {
+                    "type": "STRING",
+                    "value": "match"
+                  }
+                ]
+              },
+              "named": true,
+              "value": "identifier"
+            }
+          ]
+        },
+        {
           "type": "PREC",
           "value": -3,
           "content": {
@@ -6060,43 +6113,117 @@
               "members": [
                 {
                   "type": "STRING",
-                  "value": "print"
+                  "value": "conda"
                 },
                 {
                   "type": "STRING",
-                  "value": "exec"
+                  "value": "configfile"
                 },
                 {
                   "type": "STRING",
-                  "value": "async"
+                  "value": "container"
                 },
                 {
                   "type": "STRING",
-                  "value": "await"
+                  "value": "containerized"
+                },
+                {
+                  "type": "STRING",
+                  "value": "envvars"
+                },
+                {
+                  "type": "STRING",
+                  "value": "include"
+                },
+                {
+                  "type": "STRING",
+                  "value": "inputflags"
+                },
+                {
+                  "type": "STRING",
+                  "value": "outputflags"
+                },
+                {
+                  "type": "STRING",
+                  "value": "pathvars"
+                },
+                {
+                  "type": "STRING",
+                  "value": "pepfile"
+                },
+                {
+                  "type": "STRING",
+                  "value": "pepschema"
+                },
+                {
+                  "type": "STRING",
+                  "value": "report"
+                },
+                {
+                  "type": "STRING",
+                  "value": "resource_scopes"
+                },
+                {
+                  "type": "STRING",
+                  "value": "scattergather"
+                },
+                {
+                  "type": "STRING",
+                  "value": "singularity"
+                },
+                {
+                  "type": "STRING",
+                  "value": "wildcard_constraints"
+                },
+                {
+                  "type": "STRING",
+                  "value": "workdir"
+                },
+                {
+                  "type": "STRING",
+                  "value": "checkpoint"
+                },
+                {
+                  "type": "STRING",
+                  "value": "localrules"
+                },
+                {
+                  "type": "STRING",
+                  "value": "module"
+                },
+                {
+                  "type": "STRING",
+                  "value": "onerror"
+                },
+                {
+                  "type": "STRING",
+                  "value": "onstart"
+                },
+                {
+                  "type": "STRING",
+                  "value": "onsuccess"
+                },
+                {
+                  "type": "STRING",
+                  "value": "rule"
+                },
+                {
+                  "type": "STRING",
+                  "value": "ruleorder"
+                },
+                {
+                  "type": "STRING",
+                  "value": "storage"
+                },
+                {
+                  "type": "STRING",
+                  "value": "use"
                 }
               ]
             },
             "named": true,
             "value": "identifier"
           }
-        },
-        {
-          "type": "ALIAS",
-          "content": {
-            "type": "CHOICE",
-            "members": [
-              {
-                "type": "STRING",
-                "value": "type"
-              },
-              {
-                "type": "STRING",
-                "value": "match"
-              }
-            ]
-          },
-          "named": true,
-          "value": "identifier"
         }
       ]
     },
@@ -6215,6 +6342,10 @@
           {
             "type": "SYMBOL",
             "name": "ruleorder_directive"
+          },
+          {
+            "type": "SYMBOL",
+            "name": "storage_directive"
           }
         ]
       },
@@ -6254,11 +6385,19 @@
             "members": [
               {
                 "type": "STRING",
+                "value": "conda"
+              },
+              {
+                "type": "STRING",
                 "value": "configfile"
               },
               {
                 "type": "STRING",
                 "value": "container"
+              },
+              {
+                "type": "STRING",
+                "value": "containerized"
               },
               {
                 "type": "STRING",
@@ -6270,6 +6409,18 @@
               },
               {
                 "type": "STRING",
+                "value": "inputflags"
+              },
+              {
+                "type": "STRING",
+                "value": "outputflags"
+              },
+              {
+                "type": "STRING",
+                "value": "pathvars"
+              },
+              {
+                "type": "STRING",
                 "value": "pepfile"
               },
               {
@@ -6278,11 +6429,19 @@
               },
               {
                 "type": "STRING",
+                "value": "report"
+              },
+              {
+                "type": "STRING",
+                "value": "resource_scopes"
+              },
+              {
+                "type": "STRING",
                 "value": "scattergather"
               },
               {
                 "type": "STRING",
-                "value": "version"
+                "value": "singularity"
               },
               {
                 "type": "STRING",
@@ -6393,6 +6552,47 @@
           "content": {
             "type": "SYMBOL",
             "name": "_directive_parameters_ruleorder"
+          }
+        }
+      ]
+    },
+    "storage_directive": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "FIELD",
+          "name": "name",
+          "content": {
+            "type": "STRING",
+            "value": "storage"
+          }
+        },
+        {
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "FIELD",
+              "name": "tag",
+              "content": {
+                "type": "SYMBOL",
+                "name": "identifier"
+              }
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
+        },
+        {
+          "type": "STRING",
+          "value": ":"
+        },
+        {
+          "type": "FIELD",
+          "name": "arguments",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_directive_parameters_wc_none"
           }
         }
       ]
@@ -6989,6 +7189,10 @@
               },
               {
                 "type": "STRING",
+                "value": "containerized"
+              },
+              {
+                "type": "STRING",
                 "value": "cwl"
               },
               {
@@ -7021,6 +7225,10 @@
               },
               {
                 "type": "STRING",
+                "value": "pathvars"
+              },
+              {
+                "type": "STRING",
                 "value": "priority"
               },
               {
@@ -7038,6 +7246,10 @@
               {
                 "type": "STRING",
                 "value": "singularity"
+              },
+              {
+                "type": "STRING",
+                "value": "software"
               },
               {
                 "type": "STRING",
@@ -7105,12 +7317,20 @@
           "value": "module"
         },
         {
-          "type": "FIELD",
-          "name": "name",
-          "content": {
-            "type": "SYMBOL",
-            "name": "identifier"
-          }
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "FIELD",
+              "name": "name",
+              "content": {
+                "type": "SYMBOL",
+                "name": "identifier"
+              }
+            },
+            {
+              "type": "BLANK"
+            }
+          ]
         },
         {
           "type": "STRING",
@@ -7197,7 +7417,19 @@
               },
               {
                 "type": "STRING",
+                "value": "name"
+              },
+              {
+                "type": "STRING",
+                "value": "pathvars"
+              },
+              {
+                "type": "STRING",
                 "value": "prefix"
+              },
+              {
+                "type": "STRING",
+                "value": "replace_prefix"
               },
               {
                 "type": "STRING",
@@ -7876,6 +8108,32 @@
         {
           "type": "SYMBOL",
           "name": "dictionary_splat"
+        },
+        {
+          "type": "ALIAS",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_bare_generator"
+          },
+          "named": true,
+          "value": "generator_expression"
+        }
+      ]
+    },
+    "_bare_generator": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "FIELD",
+          "name": "body",
+          "content": {
+            "type": "SYMBOL",
+            "name": "expression"
+          }
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_comprehension_clauses"
         }
       ]
     },
@@ -7892,7 +8150,7 @@
         },
         {
           "type": "SYMBOL",
-          "name": "identifier"
+          "name": "_wildcard_name"
         },
         {
           "type": "CHOICE",
@@ -7927,6 +8185,17 @@
         {
           "type": "STRING",
           "value": "q"
+        },
+        {
+          "type": "TOKEN",
+          "content": {
+            "type": "PREC",
+            "value": -1,
+            "content": {
+              "type": "PATTERN",
+              "value": "[^{}\"'\\n]+"
+            }
+          }
         }
       ]
     },
@@ -7946,7 +8215,7 @@
           "members": [
             {
               "type": "SYMBOL",
-              "name": "identifier"
+              "name": "_wildcard_name"
             },
             {
               "type": "SYMBOL",
@@ -7982,6 +8251,19 @@
         {
           "type": "STRING",
           "value": "}"
+        }
+      ]
+    },
+    "_wildcard_name": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SYMBOL",
+          "name": "identifier"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "keyword_identifier"
         }
       ]
     },

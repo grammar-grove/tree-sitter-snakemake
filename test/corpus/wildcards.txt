@@ -58,3 +58,101 @@ rule a:
   (string (string_start) (interpolation (identifier)) (string_end))
   (string (string_start) (wildcard (identifier) (flag)) (string_end))
 ))))))
+
+========================================
+Braces That Are Not Wildcards
+========================================
+
+rule a:
+  input:
+    "{sample.id}"
+    "{nr:02d}"
+    "{col} {col <= 2}"
+    "{0}{}"
+    "{ name }"
+
+----------------------------------------
+
+(module
+  (rule_definition
+    name: (identifier)
+    body: (rule_body
+      (directive
+        arguments: (directive_parameters
+          (concatenated_string
+            (string
+              (string_start)
+              (string_content)
+              (string_end))
+            (string
+              (string_start)
+              (string_content)
+              (string_end))
+            (string
+              (string_start)
+              (wildcard
+                (identifier))
+              (string_content)
+              (string_end))
+            (string
+              (string_start)
+              (string_content)
+              (string_end))
+            (string
+              (string_start)
+              (wildcard
+                (identifier))
+              (string_end))))))))
+
+========================================
+Placeholders With Format Specifications
+========================================
+
+rule a:
+  shell:
+    "{threads:02d} {input[0]:q}"
+    "awk '{ print }' {x!r}"
+    """echo {config["a"]} {print} {rule}"""
+
+----------------------------------------
+
+(module
+  (rule_definition
+    name: (identifier)
+    body: (rule_body
+      (directive
+        arguments: (directive_parameters
+          (concatenated_string
+            (string
+              (string_start)
+              (wildcard
+                (identifier)
+                (flag))
+              (string_content)
+              (wildcard
+                (subscript
+                  value: (identifier)
+                  subscript: (integer))
+                (flag))
+              (string_end))
+            (string
+              (string_start)
+              (string_content)
+              (string_end))
+            (string
+              (string_start)
+              (string_content)
+              (wildcard
+                (subscript
+                  value: (identifier)
+                  subscript: (string
+                    (string_start)
+                    (string_content)
+                    (string_end))))
+              (string_content)
+              (wildcard
+                (identifier))
+              (string_content)
+              (wildcard
+                (identifier))
+              (string_end))))))))

@@ -1626,3 +1626,47 @@ def more_generic[T, *Ts, **P]():
                               (identifier)))))))))))))
       (return_statement
         (identifier)))))
+
+========================================
+Directive Names As Plain Names
+========================================
+
+def f():
+    version = 1
+    report = g()
+    storage.s3()
+    rule = module
+    conda(x)
+
+----------------------------------------
+
+(module
+  (function_definition
+    name: (identifier)
+    parameters: (parameters)
+    body: (block
+      (expression_statement
+        (assignment
+          left: (identifier)
+          right: (integer)))
+      (expression_statement
+        (assignment
+          left: (identifier)
+          right: (call
+            function: (identifier)
+            arguments: (argument_list))))
+      (expression_statement
+        (call
+          function: (attribute
+            object: (identifier)
+            attribute: (identifier))
+          arguments: (argument_list)))
+      (expression_statement
+        (assignment
+          left: (identifier)
+          right: (identifier)))
+      (expression_statement
+        (call
+          function: (identifier)
+          arguments: (argument_list
+            (identifier)))))))

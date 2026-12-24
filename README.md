@@ -16,6 +16,15 @@ This grammar is consumed by [tree-sitter-language-pack](https://github.com/xberg
 pins it by commit. Versions are GitHub tags and releases; it is not published to any package registry. To release, raise
 `metadata.version` in `tree-sitter.json`: CI tags it once the checks pass on `main`.
 
+## Known limitations
+
+- `subworkflow` blocks were removed in Snakemake 8 and do not parse; use `module`.
+- A line in Python code, such as a `run:` block, that starts with a directive name followed by `:` is read as that
+  directive. Snakemake reads it the same way outside `run:`.
+- Rule, module and `use rule` bodies are not checked for which directive values or combinations Snakemake allows.
+- Python syntax follows [tree-sitter-python](https://github.com/tree-sitter/tree-sitter-python) 0.25.0 and shares its
+  leniency.
+
 ## Develop
 
 Install [mise](https://mise.jdx.dev) and a C compiler, then:

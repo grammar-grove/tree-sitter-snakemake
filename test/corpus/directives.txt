@@ -115,3 +115,166 @@ onerror:
     (block
       (pass_statement)))
 )
+
+========================================
+Workflow Directives
+========================================
+
+conda: "env.yaml"
+containerized: "img"
+singularity: "img"
+report: "report.rst"
+pathvars:
+    a="b"
+inputflags:
+    access.sequential,
+outputflags:
+    touch,
+resource_scopes:
+    mem="local",
+
+storage:
+    provider="s3"
+
+storage web:
+    provider="http"
+
+----------------------------------------
+
+(module
+  (directive
+    arguments: (directive_parameters
+      (string
+        (string_start)
+        (string_content)
+        (string_end))))
+  (directive
+    arguments: (directive_parameters
+      (string
+        (string_start)
+        (string_content)
+        (string_end))))
+  (directive
+    arguments: (directive_parameters
+      (string
+        (string_start)
+        (string_content)
+        (string_end))))
+  (directive
+    arguments: (directive_parameters
+      (string
+        (string_start)
+        (string_content)
+        (string_end))))
+  (directive
+    arguments: (directive_parameters
+      (keyword_argument
+        name: (identifier)
+        value: (string
+          (string_start)
+          (string_content)
+          (string_end)))))
+  (directive
+    arguments: (directive_parameters
+      (attribute
+        object: (identifier)
+        attribute: (identifier))))
+  (directive
+    arguments: (directive_parameters
+      (identifier)))
+  (directive
+    arguments: (directive_parameters
+      (keyword_argument
+        name: (identifier)
+        value: (string
+          (string_start)
+          (string_content)
+          (string_end)))))
+  (directive
+    arguments: (directive_parameters
+      (keyword_argument
+        name: (identifier)
+        value: (string
+          (string_start)
+          (string_content)
+          (string_end)))))
+  (directive
+    tag: (identifier)
+    arguments: (directive_parameters
+      (keyword_argument
+        name: (identifier)
+        value: (string
+          (string_start)
+          (string_content)
+          (string_end))))))
+
+========================================
+Newer Rule Directives
+========================================
+
+rule a:
+  software:
+    "a"
+  containerized:
+    "b"
+  pathvars:
+    c="d"
+
+----------------------------------------
+
+(module
+  (rule_definition
+    name: (identifier)
+    body: (rule_body
+      (directive
+        arguments: (directive_parameters
+          (string
+            (string_start)
+            (string_content)
+            (string_end))))
+      (directive
+        arguments: (directive_parameters
+          (string
+            (string_start)
+            (string_content)
+            (string_end))))
+      (directive
+        arguments: (directive_parameters
+          (keyword_argument
+            name: (identifier)
+            value: (string
+              (string_start)
+              (string_content)
+              (string_end))))))))
+
+========================================
+Bare Generator As A Directive Argument
+========================================
+
+rule a:
+  input: "{d}".format(d=d) for d in DATASETS
+
+----------------------------------------
+
+(module
+  (rule_definition
+    name: (identifier)
+    body: (rule_body
+      (directive
+        arguments: (directive_parameters
+          (generator_expression
+            body: (call
+              function: (attribute
+                object: (string
+                  (string_start)
+                  (wildcard
+                    (identifier))
+                  (string_end))
+                attribute: (identifier))
+              arguments: (argument_list
+                (keyword_argument
+                  name: (identifier)
+                  value: (identifier))))
+            (for_in_clause
+              left: (identifier)
+              right: (identifier))))))))

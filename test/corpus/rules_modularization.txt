@@ -147,3 +147,49 @@ use rule a from b as c with:
         arguments: (directive_parameters
           (identifier)))))
 )
+
+========================================
+Module Named By A Directive
+========================================
+
+module:
+    name: module_name
+    snakefile: "Snakefile"
+    replace_prefix: {"a/": "b/"}
+    pathvars:
+        c="d"
+
+----------------------------------------
+
+(module
+  (module_definition
+    body: (module_body
+      (directive
+        arguments: (directive_parameters
+          (identifier)))
+      (directive
+        arguments: (directive_parameters
+          (string
+            (string_start)
+            (string_content)
+            (string_end))))
+      (directive
+        arguments: (directive_parameters
+          (dictionary
+            (pair
+              key: (string
+                (string_start)
+                (string_content)
+                (string_end))
+              value: (string
+                (string_start)
+                (string_content)
+                (string_end))))))
+      (directive
+        arguments: (directive_parameters
+          (keyword_argument
+            name: (identifier)
+            value: (string
+              (string_start)
+              (string_content)
+              (string_end))))))))

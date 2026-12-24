@@ -1,4 +1,39 @@
 const PYTHON = require("tree-sitter-python/grammar");
+const GLOBAL_DIRECTIVES = [
+  "conda",
+  "configfile",
+  "container",
+  "containerized",
+  "envvars",
+  "include",
+  "inputflags",
+  "outputflags",
+  "pathvars",
+  "pepfile",
+  "pepschema",
+  "report",
+  "resource_scopes",
+  "scattergather",
+  "singularity",
+  "wildcard_constraints",
+  "workdir",
+];
+
+// Words that start a Snakemake construct and are plain names everywhere else.
+const KEYWORD_NAMES = [
+  ...GLOBAL_DIRECTIVES,
+  "checkpoint",
+  "localrules",
+  "module",
+  "onerror",
+  "onstart",
+  "onsuccess",
+  "rule",
+  "ruleorder",
+  "storage",
+  "use",
+];
+
 module.exports = grammar(PYTHON, {
   // For reference, see:
   // https://snakemake.readthedocs.io/en/stable/snakefiles/writing_snakefiles.html#grammar
@@ -19,13 +54,22 @@ module.exports = grammar(PYTHON, {
   inline: ($, original) => original.concat([$._simple_directive, $._rule_directive, $._module_directive]),
 
   rules: {
+    // Directive names stay ordinary identifiers in statements such as `report = f()` in a `run:` block.
+    keyword_identifier: ($, original) => choice(original, prec(-3, alias(choice(...KEYWORD_NAMES), $.identifier))),
+
     _compound_statement: ($, original) => choice(original, $._compound_directive),
 
     _statement: ($, original) => choice(original, $._simple_directive, $.rule_import),
 
     _simple_directive: ($) =>
       alias(
-        choice($._simple_directive_wc_none, $._simple_directive_block, $.localrules_directive, $.ruleorder_directive),
+        choice(
+          $._simple_directive_wc_none,
+          $._simple_directive_block,
+          $.localrules_directive,
+          $.ruleorder_directive,
+          $.storage_directive,
+        ),
         $.directive,
       ),
 
@@ -34,27 +78,21 @@ module.exports = grammar(PYTHON, {
     _docstring: ($) => seq(choice($.string, $.concatenated_string), $._newline),
 
     _simple_directive_wc_none: ($) =>
-      new_directive(
-        choice(
-          "configfile",
-          "container",
-          "envvars",
-          "include",
-          "pepfile",
-          "pepschema",
-          "scattergather",
-          "version",
-          "wildcard_constraints",
-          "workdir",
-        ),
-        "arguments",
-        $._directive_parameters_wc_none,
-      ),
+      new_directive(choice(...GLOBAL_DIRECTIVES), "arguments", $._directive_parameters_wc_none),
 
     _simple_directive_block: ($) => new_directive(choice("onerror", "onstart", "onsuccess"), "body", $._suite),
 
     localrules_directive: ($) => new_directive("localrules", "arguments", $._directive_parameters_identifiers),
     ruleorder_directive: ($) => new_directive("ruleorder", "arguments", $._directive_parameters_ruleorder),
+
+    // `storage:` or `storage name:`
+    storage_directive: ($) =>
+      seq(
+        field("name", "storage"),
+        optional(field("tag", $.identifier)),
+        ":",
+        field("arguments", $._directive_parameters_wc_none),
+      ),
 
     _compound_directive: ($) =>
       choice($.rule_definition, $.checkpoint_definition, $.rule_inheritance, $.module_definition),
@@ -134,6 +172,7 @@ module.exports = grammar(PYTHON, {
         choice(
           "cache",
           "container",
+          "containerized",
           "cwl",
           "default_target",
           "envmodules",
@@ -142,11 +181,13 @@ module.exports = grammar(PYTHON, {
           "localrule",
           "name",
           "params",
+          "pathvars",
           "priority",
           "resources",
           "retries",
           "shadow",
           "singularity",
+          "software",
           "template_engine",
           "threads",
           "wildcard_constraints",
@@ -159,7 +200,8 @@ module.exports = grammar(PYTHON, {
     // Rule directives with code blocks
     _rule_directive_block: ($) => new_directive("run", "body", $._suite),
 
-    module_definition: ($) => seq("module", field("name", $.identifier), ":", field("body", $.module_body)),
+    // The name may instead be given by a `name:` directive in the body.
+    module_definition: ($) => seq("module", optional(field("name", $.identifier)), ":", field("body", $.module_body)),
 
     module_body: ($) =>
       choice(seq($._indent, repeat(choice($._docstring, $._module_directive)), $._dedent), $._newline),
@@ -169,7 +211,16 @@ module.exports = grammar(PYTHON, {
     // Module directives without wildcards
     _module_directive_wc_none: ($) =>
       new_directive(
-        choice("config", "meta_wrapper", "prefix", "skip_validation", "snakefile"),
+        choice(
+          "config",
+          "meta_wrapper",
+          "name",
+          "pathvars",
+          "prefix",
+          "replace_prefix",
+          "skip_validation",
+          "snakefile",
+        ),
         "arguments",
         $._directive_parameters_wc_none,
       ),
@@ -223,7 +274,17 @@ module.exports = grammar(PYTHON, {
     __directive_parameters_ruleorder: ($) => seq($.identifier, optional(repeat1(seq(">", $.identifier)))),
     _directive_parameters_ruleorder: ($) => alias($.__directive_parameters_ruleorder, $.directive_parameters),
 
-    _directive_parameter: ($) => choice($.expression, $.keyword_argument, $.list_splat, $.dictionary_splat),
+    _directive_parameter: ($) =>
+      choice(
+        $.expression,
+        $.keyword_argument,
+        $.list_splat,
+        $.dictionary_splat,
+        // `input: "{x}".format(x=x) for x in NAMES`, without the parentheses of a generator.
+        alias($._bare_generator, $.generator_expression),
+      ),
+
+    _bare_generator: ($) => seq(field("body", $.expression), $._comprehension_clauses),
 
     // STRINGS
     string: ($) => seq($.string_start, repeat(choice($.interpolation, $.wildcard, $.string_content)), $.string_end),
@@ -234,22 +295,23 @@ module.exports = grammar(PYTHON, {
     // whether wildcards are allowed in the current context
     // (ALLOW_WC/DISALLOW_WC) to disambiguate wildcards from f string
     // interpolations.
-    _wildcard_definition: ($) => seq($._WILDCARD_DEF_OPEN, "{", $.identifier, optional(seq(",", $.constraint)), "}"),
+    _wildcard_definition: ($) =>
+      seq($._WILDCARD_DEF_OPEN, "{", $._wildcard_name, optional(seq(",", $.constraint)), "}"),
 
     // Flags to treat wildcard interpolations specially
-    flag: ($) =>
-      choice(
-        "q", // quote elements that contain whitespace
-      ),
+    // `q` quotes elements that contain whitespace; anything else is a Python format specification.
+    flag: ($) => choice("q", token(prec(-1, /[^{}"'\n]+/))),
 
     _wildcard_interpolation: ($) =>
       seq(
         $._WILDCARD_INTERP_OPEN,
         "{",
-        choice($.identifier, $.attribute, $.subscript),
+        choice($._wildcard_name, $.attribute, $.subscript),
         optional(seq(":", $.flag)),
         "}",
       ),
+
+    _wildcard_name: ($) => choice($.identifier, $.keyword_identifier),
 
     wildcard: ($) => choice($._wildcard_definition, $._wildcard_interpolation),
 

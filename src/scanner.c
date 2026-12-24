@@ -98,10 +98,96 @@ typedef struct {
 } Scanner;
 
 
+static inline bool is_name_start(int32_t c) {
+    return c == '_' || c > 127 || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+}
+
+static inline bool is_name_char(int32_t c) { return is_name_start(c) || (c >= '0' && c <= '9'); }
+
+static void skip_blanks(TSLexer *lexer) {
+    while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+        lexer->advance(lexer, false);
+    }
+}
+
+static bool match_name(TSLexer *lexer) {
+    if (!is_name_start(lexer->lookahead)) {
+        return false;
+    }
+    while (is_name_char(lexer->lookahead)) {
+        lexer->advance(lexer, false);
+    }
+    return true;
+}
+
+// The text up to where a match gives up is emitted as string content, so none
+// of the matchers may step over a brace, a backslash, a line end or the quote
+// that closes the string. ~keep
+static bool match_subscript(TSLexer *lexer, Delimiter *delimiter) {
+    uint32_t depth = 0;
+    do {
+        int32_t c = lexer->lookahead;
+        if (c == '[') {
+            depth++;
+        } else if (c == ']') {
+            depth--;
+        } else if (c == 0 || c == '{' || c == '}' || c == '\\' || c == '\n' || c == '\r' ||
+                   (c == end_character(delimiter) && !is_triple(delimiter))) {
+            return false;
+        } else if (c == end_character(delimiter)) {
+            // Stop at a second quote: it may be the closing triple.
+            lexer->advance(lexer, false);
+            if (lexer->lookahead == end_character(delimiter)) {
+                return false;
+            }
+            continue;
+        }
+        lexer->advance(lexer, false);
+    } while (depth > 0);
+    return true;
+}
+
+// `{name}` or `{name,constraint}`, as in Snakemake's wildcard regex.
+static bool match_wc_definition(TSLexer *lexer) {
+    skip_blanks(lexer);
+    if (!match_name(lexer)) {
+        return false;
+    }
+    skip_blanks(lexer);
+    return lexer->lookahead == ',' || lexer->lookahead == '}';
+}
+
+// A name with attributes and subscripts and an optional format specification.
+// Format fields keep their blanks, so `{ x }` is not a placeholder.
+static bool match_wc_interpolation(TSLexer *lexer, Delimiter *delimiter) {
+    if (!match_name(lexer)) {
+        return false;
+    }
+    for (;;) {
+        if (lexer->lookahead == '.') {
+            lexer->advance(lexer, false);
+            if (!match_name(lexer)) {
+                return false;
+            }
+        } else if (lexer->lookahead == '[') {
+            if (!match_subscript(lexer, delimiter)) {
+                return false;
+            }
+        } else {
+            break;
+        }
+    }
+    return lexer->lookahead == ':' || lexer->lookahead == '}';
+}
+
 // Opening bracket for wildcard interpolation
-static bool parse_wc_interp_open(TSLexer *lexer, const bool *valid_symbols, bool has_content) {
+static bool parse_wc_interp_open(TSLexer *lexer, Delimiter *delimiter, bool has_content) {
     // Encountered '{' as next symbol and a wildcard interpolation is allowed
     lexer->mark_end(lexer);
+    if (has_content) {
+        lexer->result_symbol = STRING_CONTENT;
+        return true;
+    }
     lexer->advance(lexer, false);
     if (lexer->lookahead == '{') {
         // Double {{ -> escaped.
@@ -109,42 +195,35 @@ static bool parse_wc_interp_open(TSLexer *lexer, const bool *valid_symbols, bool
         lexer->mark_end(lexer);
         lexer->result_symbol = STRING_CONTENT;
         return true;
-    } else {
-        lexer->result_symbol = WILDCARD_INTERP_OPEN;
-        return true;
     }
+    // The open token is zero-width: the end was marked before the brace.
+    lexer->result_symbol = WILDCARD_INTERP_OPEN;
+    if (!match_wc_interpolation(lexer, delimiter)) {
+        lexer->mark_end(lexer);
+        lexer->result_symbol = STRING_CONTENT;
+    }
+    return true;
 }
 
-
 // Opening bracket for wildcard definition
-static bool parse_wc_def_open(
-        TSLexer *lexer,
-        const bool *valid_symbols,
-        bool has_content,
-        int32_t end_character) {
+static bool parse_wc_def_open(TSLexer *lexer, bool has_content) {
     // Encountered '{' as next symbol and a wildcard definition is allowed
     // Consume additional { - only the last one opens a wildcard.
     lexer->mark_end(lexer);
     lexer->advance(lexer, false);
-    while (lexer->lookahead == '{' && lexer->lookahead != end_character && !lexer->eof(lexer)) {
+    while (lexer->lookahead == '{') {
         lexer->mark_end(lexer);
         lexer->advance(lexer, false);
         has_content = true;
     }
     if (has_content) {
         lexer->result_symbol = STRING_CONTENT;
+    } else if (match_wc_definition(lexer)) {
+        lexer->result_symbol = WILDCARD_DEF_OPEN;
     } else {
-        // Found an opening brace
-        if (lexer->lookahead == '}') {
-            // empty braces -> not a wildcard
-            lexer->mark_end(lexer);
-            lexer->advance(lexer, false);
-            lexer->result_symbol = STRING_CONTENT;
-        } else {
-            // braces have content -> wildcard
-            lexer->result_symbol = WILDCARD_DEF_OPEN;
-            lexer->advance(lexer, false);
-        }
+        // Not a wildcard, e.g. `{}`, `{0}` or `{sample.id}`: plain text.
+        lexer->mark_end(lexer);
+        lexer->result_symbol = STRING_CONTENT;
     }
     return true;
 }
@@ -220,9 +299,9 @@ bool tree_sitter_snakemake_external_scanner_scan(void *payload, TSLexer *lexer, 
                     lexer->result_symbol = STRING_CONTENT;
                     return has_content;
                 } else if (scanner->allow_wc == INTERPOLATION && lexer->lookahead == '{') {
-                    return parse_wc_interp_open(lexer, valid_symbols, has_content);
+                    return parse_wc_interp_open(lexer, delimiter, has_content);
                 } else if (scanner->allow_wc == DEFINITION && lexer->lookahead == '{') {
-                    return parse_wc_def_open(lexer, valid_symbols, has_content, end_char);
+                    return parse_wc_def_open(lexer, has_content);
                 }
             }
             if (lexer->lookahead == '\\') {
