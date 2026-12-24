@@ -9,11 +9,12 @@
       "file-types": ["Snakefile", "smk"],
       "injection-regex": "^snakemake$",
       "class-name": "TreeSitterSnakemake",
-      "highlights": "queries/snakemake/highlights.scm"
+      "highlights": "queries/snakemake/highlights.scm",
+      "tags": "queries/snakemake/tags.scm"
     }
   ],
   "metadata": {
-    "version": "2.1.6",
+    "version": "2.2.0",
     "license": "MIT",
     "description": "snakemake grammar for tree-sitter, based on tree-sitter-python",
     "authors": [
