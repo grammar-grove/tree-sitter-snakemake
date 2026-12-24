@@ -10,6 +10,9 @@ A [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for Snakemak
 Forked from [osthomas/tree-sitter-snakemake](https://github.com/osthomas/tree-sitter-snakemake) and detached from its fork network. Upstream changes are
 merged in by hand; the [polyrepo](https://github.com/grammar-grove/polyrepo) records the last synced commit.
 
+`grammar/python.js` is the Python grammar that Snakemake extends, vendored from tree-sitter-python by
+`mise run grammars:sync` in the polyrepo so that generating needs no packages. Do not edit it; change `grammar.js`.
+
 ## Use
 
 This grammar is consumed by [tree-sitter-language-pack](https://github.com/xberg-io/tree-sitter-language-pack), which

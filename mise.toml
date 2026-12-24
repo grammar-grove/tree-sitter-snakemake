@@ -7,22 +7,17 @@ node = "26.15.1"
 "github:polylint/polylint" = "0.38.0"
 tree-sitter = "0.27.3"
 
-# grammar.js extends tree-sitter-python, which package.json pins. ~keep
 [tasks.generate]
 description = "Generate the parser from grammar.js"
-run = ["npm ci --ignore-scripts --omit=peer --no-audit --no-fund", "tree-sitter generate --abi 15"]
+run = "tree-sitter generate --abi 15"
 
 [tasks.test]
 description = "Generate the parser and run the corpus and highlight tests"
-run = ["npm ci --ignore-scripts --omit=peer --no-audit --no-fund", "tree-sitter generate --abi 15", "tree-sitter test"]
+run = ["tree-sitter generate --abi 15", "tree-sitter test"]
 
 [tasks.verify]
 description = "Checks CI runs once, on Linux"
-run = [
-  "npm ci --ignore-scripts --omit=peer --no-audit --no-fund",
-  "tree-sitter generate --abi 15",
-  "git diff --exit-code -- src",
-]
+run = ["tree-sitter generate --abi 15", "git diff --exit-code -- src"]
 
 [tasks.lint]
 description = "Lint with poly"

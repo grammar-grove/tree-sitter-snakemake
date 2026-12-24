@@ -1,4 +1,4 @@
-const PYTHON = require("tree-sitter-python/grammar");
+const PYTHON = require("./grammar/python");
 const GLOBAL_DIRECTIVES = [
   "conda",
   "configfile",

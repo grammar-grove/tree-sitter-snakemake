@@ -1,8 +1,0 @@
-{
-  "name": "tree-sitter-snakemake",
-  "private": true,
-  "license": "MIT",
-  "dependencies": {
-    "tree-sitter-python": "0.25.0"
-  }
-}

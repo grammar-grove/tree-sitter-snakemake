@@ -1,5 +1,6 @@
 [discovery]
-exclude = ["src/**", "test/**", "mise.lock"]
+# grammar/python.js is vendored by grammars:sync and must keep the bytes of its source. ~keep
+exclude = ["src/**", "test/**", "mise.lock", "grammar/python.js"]
 
 [hooks]
 stages = ["pre-commit"]
