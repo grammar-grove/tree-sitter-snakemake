@@ -13,7 +13,7 @@
     }
   ],
   "metadata": {
-    "version": "2.1.3",
+    "version": "2.1.4",
     "license": "MIT",
     "description": "snakemake grammar for tree-sitter, based on tree-sitter-python",
     "authors": [

@@ -32,7 +32,6 @@ def a(b):
 
 =================================================
 Error detected at globally reserved keyword
-:error
 =================================================
 
 def test_comprehension():
@@ -47,3 +46,29 @@ def test_incomplete_call():
         pass
 
 ---
+
+(module
+  (function_definition
+    (identifier)
+    (parameters)
+    (ERROR
+      (identifier))
+    (comment)
+    (block
+      (function_definition
+        (identifier)
+        (parameters)
+        (comment)
+        (block
+          (pass_statement)))))
+  (function_definition
+    (identifier)
+    (parameters)
+    (ERROR)
+    (comment)
+    (block
+      (class_definition
+        (identifier)
+        (comment)
+        (block
+          (pass_statement))))))
