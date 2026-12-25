@@ -20,6 +20,7 @@
   (set)
   (tuple)
   (string)
+  (docstring)
 ] @fold
 
 ; Snakemake

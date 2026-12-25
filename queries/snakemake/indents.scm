@@ -29,6 +29,7 @@
   (elif_clause)
   (else_clause)
   (except_clause)
+  (except_group_clause)
   (finally_clause)
   ")"
   "]"
@@ -43,7 +44,10 @@
   (continue_statement)
 ] @indent.dedent
 
-(string) @indent.auto
+[
+  (string)
+  (docstring)
+] @indent.auto
 
 ; Snakemake
 
