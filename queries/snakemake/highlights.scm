@@ -1,4 +1,4 @@
-; Python patterns, from tree-sitter-python 0.25.0 (MIT, Copyright (c) 2016 Max Brunsfeld).
+; Python patterns, from tree-sitter-python (MIT, Copyright (c) 2016 Max Brunsfeld).
 ; Copied rather than inherited: "inherits" is a Neovim convention other consumers do not resolve.
 
 ; Identifier naming conventions
@@ -9,7 +9,7 @@
  (#match? @constructor "^[A-Z]"))
 
 ((identifier) @constant
- (#match? @constant "^[A-Z][A-Z_]*$"))
+ (#match? @constant "^_*[A-Z][A-Z_0-9]*$"))
 
 ; Function calls
 
@@ -38,6 +38,13 @@
 (attribute attribute: (identifier) @property)
 (type (identifier) @type)
 
+; Class definitions
+(class_definition
+  name: (identifier) @type)
+
+; Generics
+(generic_type (identifier) @type)
+
 ; Literals
 
 [
@@ -53,6 +60,7 @@
 
 (comment) @comment
 (string) @string
+(docstring) @string
 (escape_sequence) @escape
 
 (interpolation

@@ -272,7 +272,7 @@ rule a:
                   (string_end))
                 attribute: (identifier))
               arguments: (argument_list
-                (keyword_argument
+                argument: (keyword_argument
                   name: (identifier)
                   value: (identifier))))
             (for_in_clause

@@ -355,3 +355,69 @@ rule:
           (integer)))
     )
 ))
+
+===============================================================================
+Python syntax in a rule file that needs the current Python base
+===============================================================================
+
+if y:
+    z = (a.
+b)
+x = f"{a:=^10}"
+
+rule a:
+    input: "a"
+
+-------------------------------------------------------------------------------
+
+(module
+  (if_statement
+    condition: (identifier)
+    consequence: (block
+      (assignment
+        left: (identifier)
+        right: (parenthesized_expression
+          (attribute
+            object: (identifier)
+            attribute: (identifier))))))
+  (assignment
+    left: (identifier)
+    right: (string
+      (string_start)
+      (interpolation
+        expression: (identifier)
+        format_specifier: (format_specifier))
+      (string_end)))
+  (rule_definition
+    name: (identifier)
+    body: (rule_body
+      (directive
+        arguments: (directive_parameters
+          (string
+            (string_start)
+            (string_content)
+            (string_end)))))))
+
+===============================================================================
+Lone carriage return and a backslash at the start of a block
+===============================================================================
+
+if True:
+    \
+        1
+    \
+2
+else:    3
+-------------------------------------------------------------------------------
+
+(module
+  (if_statement
+    condition: (true)
+    (line_continuation)
+    consequence: (block
+      (integer)
+      (line_continuation)
+      (integer))
+    alternative: (else_clause
+      body: (block
+        (integer)))))

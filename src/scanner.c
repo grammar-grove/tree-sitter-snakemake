@@ -19,6 +19,8 @@ enum TokenType {
     CLOSE_BRACKET,
     CLOSE_BRACE,
     EXCEPT,
+    LINE_CONTINUATION,
+    FORMAT_COLON,
     ALLOW_WC_DEF,
     ALLOW_WC_INTERP,
     DISALLOW_WC,
@@ -37,6 +39,7 @@ typedef enum {
     Format = 1 << 4,
     Triple = 1 << 5,
     Bytes = 1 << 6,
+    Template = 1 << 7,
 } Flags;
 
 #define MAX_SKIPPED_CONTINUATIONS 16
@@ -54,6 +57,8 @@ static inline bool is_raw(Delimiter *delimiter) { return delimiter->flags & Raw;
 static inline bool is_triple(Delimiter *delimiter) { return delimiter->flags & Triple; }
 
 static inline bool is_bytes(Delimiter *delimiter) { return delimiter->flags & Bytes; }
+
+static inline bool is_template(Delimiter *delimiter) { return delimiter->flags & Template; }
 
 static inline int32_t end_character(Delimiter *delimiter) {
     if (delimiter->flags & SingleQuote) {
@@ -75,6 +80,8 @@ static inline void set_raw(Delimiter *delimiter) { delimiter->flags |= Raw; }
 static inline void set_triple(Delimiter *delimiter) { delimiter->flags |= Triple; }
 
 static inline void set_bytes(Delimiter *delimiter) { delimiter->flags |= Bytes; }
+
+static inline void set_template(Delimiter *delimiter) { delimiter->flags |= (Template | Format); }
 
 static inline void set_end_character(Delimiter *delimiter, int32_t character) {
     switch (character) {
@@ -268,10 +275,24 @@ bool tree_sitter_snakemake_external_scanner_scan(void *payload, TSLexer *lexer, 
     }
 
     bool advanced_once = false;
+    // Only inside a string: the parse states that accept this token are shared with set literals and
+    // other brackets, where `:=` is the walrus operator.
+    if (valid_symbols[FORMAT_COLON] && scanner->delimiters.size > 0 && !error_recovery_mode) {
+        while (lexer->lookahead == ' ' || lexer->lookahead == '\t') {
+            skip(lexer);
+        }
+        if (lexer->lookahead == ':') {
+            advance(lexer);
+            lexer->mark_end(lexer);
+            lexer->result_symbol = FORMAT_COLON;
+            return lexer->lookahead == '=';
+        }
+    }
+
     if (valid_symbols[ESCAPE_INTERPOLATION] && scanner->allow_wc == NONE && scanner->delimiters.size > 0 &&
         (lexer->lookahead == '{' || lexer->lookahead == '}') && !error_recovery_mode) {
         Delimiter *delimiter = array_back(&scanner->delimiters);
-        if (is_format(delimiter)) {
+        if (is_format(delimiter) || is_template(delimiter)) {
             lexer->mark_end(lexer);
             bool is_left_brace = lexer->lookahead == '{';
             advance(lexer);
@@ -295,7 +316,7 @@ bool tree_sitter_snakemake_external_scanner_scan(void *payload, TSLexer *lexer, 
                 // How brackets are handled depends on two factors:
                 // 1. Are we in a format string?
                 // 2. Are wildcards allowed?
-                if (is_format(delimiter)) {
+                if (is_format(delimiter) || is_template(delimiter)) {
                     // Format string: no wildcards allowed
                     lexer->mark_end(lexer);
                     lexer->result_symbol = STRING_CONTENT;
@@ -390,18 +411,31 @@ bool tree_sitter_snakemake_external_scanner_scan(void *payload, TSLexer *lexer, 
     lexer->mark_end(lexer);
 
     bool found_end_of_line = false;
+    bool line_continuation_at_eof = false;
+    bool skipped_extra = false;
     uint32_t skipped_continuations = 0;
     uint16_t indent_length = 0;
+    // The indentation of a joined line is the one before its first backslash, unless that is zero.
+    uint16_t continued_indent_length = 0;
     int32_t first_comment_indent_length = -1;
     for (;;) {
         if (lexer->lookahead == '\n') {
             found_end_of_line = true;
             indent_length = 0;
+            continued_indent_length = 0;
             skip(lexer);
         } else if (lexer->lookahead == ' ') {
             indent_length++;
             skip(lexer);
-        } else if (lexer->lookahead == '\r' || lexer->lookahead == '\f') {
+        } else if (lexer->lookahead == '\r') {
+            indent_length = 0;
+            skip(lexer);
+            // A carriage return with no line feed after it ends the line by itself.
+            if (lexer->lookahead != '\n') {
+                found_end_of_line = true;
+                continued_indent_length = 0;
+            }
+        } else if (lexer->lookahead == '\f') {
             indent_length = 0;
             skip(lexer);
         } else if (lexer->lookahead == '\t') {
@@ -419,26 +453,52 @@ bool tree_sitter_snakemake_external_scanner_scan(void *payload, TSLexer *lexer, 
             }
             if (first_comment_indent_length == -1) {
                 first_comment_indent_length = (int32_t)indent_length;
+                // A comment indented at least as far as the block blocks a dedent, so when no
+                // indent or new line is accepted either, there is no token to find. Reading on
+                // would make a long comment block quadratic.
+                if (!valid_symbols[INDENT] && !valid_symbols[NEWLINE] && scanner->indents.size > 0 &&
+                    indent_length >= *array_back(&scanner->indents)) {
+                    return false;
+                }
             }
-            while (lexer->lookahead && lexer->lookahead != '\n') {
+            skipped_extra = true;
+            while (lexer->lookahead && lexer->lookahead != '\n' && lexer->lookahead != '\r') {
                 skip(lexer);
             }
             skip(lexer);
             indent_length = 0;
         } else if (lexer->lookahead == '\\') {
-            skip(lexer);
-            if (lexer->lookahead == '\r') {
-                skip(lexer);
+            advance(lexer);
+            bool carriage_return = lexer->lookahead == '\r';
+            if (carriage_return) {
+                advance(lexer);
             }
-            if (lexer->lookahead == '\n' || lexer->eof(lexer)) {
+            if (lexer->eof(lexer)) {
+                // A line continuation at the end of input has no new line for the
+                // `line_continuation` token to match, so return it from here, after any
+                // indent, dedent or new line. A comment or line continuation skipped before it
+                // would end up inside the token, so leave those to the lexer first.
+                line_continuation_at_eof = valid_symbols[LINE_CONTINUATION] && !skipped_extra;
+                indent_length = 0;
+                found_end_of_line = true;
+                break;
+            }
+            if (lexer->lookahead == '\n' || carriage_return) {
+                if (found_end_of_line && continued_indent_length == 0) {
+                    continued_indent_length = indent_length;
+                }
                 // With no layout token to find from here, give up after a few continuations and leave
-                // them to the lexer: reading the whole run every time would be quadratic.
+                // them to the lexer: reading the whole run every time would be quadratic. A short run
+                // is still read, so that it doesn't end up inside a block or show up before a string.
                 if (++skipped_continuations > MAX_SKIPPED_CONTINUATIONS &&
                     (!found_end_of_line ||
                      (!valid_symbols[NEWLINE] && !valid_symbols[INDENT] && !valid_symbols[DEDENT]))) {
                     return false;
                 }
-                skip(lexer);
+                skipped_extra = true;
+                if (lexer->lookahead == '\n') {
+                    skip(lexer);
+                }
             } else {
                 return false;
             }
@@ -451,6 +511,10 @@ bool tree_sitter_snakemake_external_scanner_scan(void *payload, TSLexer *lexer, 
         }
     }
 
+    if (continued_indent_length > 0) {
+        indent_length = continued_indent_length;
+    }
+
     if (found_end_of_line) {
         if (scanner->indents.size > 0) {
             uint16_t current_indent_length = *array_back(&scanner->indents);
@@ -461,12 +525,7 @@ bool tree_sitter_snakemake_external_scanner_scan(void *payload, TSLexer *lexer, 
                 return true;
             }
 
-            bool next_tok_is_string_start =
-                lexer->lookahead == '\"' || lexer->lookahead == '\'' || lexer->lookahead == '`';
-
-            if ((valid_symbols[DEDENT] ||
-                 (!valid_symbols[NEWLINE] && !(valid_symbols[STRING_START] && next_tok_is_string_start) &&
-                  !within_brackets)) &&
+            if (valid_symbols[DEDENT] &&
                 indent_length < current_indent_length && !scanner->inside_interpolated_string &&
 
                 // Wait to create a dedent token until we've consumed any
@@ -485,18 +544,25 @@ bool tree_sitter_snakemake_external_scanner_scan(void *payload, TSLexer *lexer, 
         }
     }
 
+    if (line_continuation_at_eof) {
+        lexer->mark_end(lexer);
+        lexer->result_symbol = LINE_CONTINUATION;
+        return true;
+    }
+
     if (first_comment_indent_length == -1 && valid_symbols[STRING_START]) {
         Delimiter delimiter = new_delimiter();
 
         bool has_flags = false;
         while (lexer->lookahead) {
-            if (lexer->lookahead == 'f' || lexer->lookahead == 'F' || lexer->lookahead == 't' ||
-                lexer->lookahead == 'T') {
+            if (lexer->lookahead == 'f' || lexer->lookahead == 'F') {
                 set_format(&delimiter);
             } else if (lexer->lookahead == 'r' || lexer->lookahead == 'R') {
                 set_raw(&delimiter);
             } else if (lexer->lookahead == 'b' || lexer->lookahead == 'B') {
                 set_bytes(&delimiter);
+            } else if (lexer->lookahead == 't' || lexer->lookahead == 'T') {
+                set_template(&delimiter);
             } else if (lexer->lookahead != 'u' && lexer->lookahead != 'U') {
                 break;
             }
@@ -537,7 +603,7 @@ bool tree_sitter_snakemake_external_scanner_scan(void *payload, TSLexer *lexer, 
         if (end_character(&delimiter)) {
             array_push(&scanner->delimiters, delimiter);
             lexer->result_symbol = STRING_START;
-            scanner->inside_interpolated_string = is_format(&delimiter);
+            scanner->inside_interpolated_string = is_format(&delimiter) || is_template(&delimiter);
             return true;
         }
         if (has_flags) {
@@ -585,6 +651,7 @@ void tree_sitter_snakemake_external_scanner_deserialize(void *payload, const cha
     array_delete(&scanner->delimiters);
     array_delete(&scanner->indents);
     array_push(&scanner->indents, 0);
+    scanner->inside_interpolated_string = false;
 
     if (length > 0) {
         size_t size = 0;

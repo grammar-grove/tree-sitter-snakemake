@@ -33,9 +33,8 @@
   name: (identifier) @name) @definition.function
 
 (module
-  (expression_statement
-    (assignment
-      left: (identifier) @name) @definition.constant))
+  (assignment
+    left: (identifier) @name) @definition.constant)
 
 (call
   function: [

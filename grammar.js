@@ -1,4 +1,4 @@
-const PYTHON = require("./grammar/python");
+const PYTHON = require("./grammar/python").default;
 const GLOBAL_DIRECTIVES = [
   "conda",
   "configfile",

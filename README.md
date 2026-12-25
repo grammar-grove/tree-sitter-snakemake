@@ -10,8 +10,9 @@ A [Tree-sitter](https://tree-sitter.github.io/tree-sitter/) grammar for Snakemak
 Forked from [osthomas/tree-sitter-snakemake](https://github.com/osthomas/tree-sitter-snakemake) and detached from its fork network. Upstream changes are
 merged in by hand; the [polyrepo](https://github.com/grammar-grove/polyrepo) records the last synced commit.
 
-`grammar/python.js` is the Python grammar that Snakemake extends, vendored from tree-sitter-python by
-`mise run grammars:sync` in the polyrepo so that generating needs no packages. Do not edit it; change `grammar.js`.
+`grammar/python.js` is the Python grammar that Snakemake extends, vendored from our tree-sitter-python by
+`mise run grammars:sync` in the polyrepo so that generating needs no packages. Do not edit it; change `grammar.js`. `src/scanner.c` is that grammar's scanner
+with the wildcard handling added, so port its scanner changes by hand when the base is raised.
 
 ## Use
 
@@ -25,8 +26,8 @@ pins it by commit. Versions are GitHub tags and releases; it is not published to
 - A line in Python code, such as a `run:` block, that starts with a directive name followed by `:` is read as that
   directive. Snakemake reads it the same way outside `run:`.
 - Rule, module and `use rule` bodies are not checked for which directive values or combinations Snakemake allows.
-- Python syntax follows [tree-sitter-python](https://github.com/tree-sitter/tree-sitter-python) 0.25.0 and shares its
-  leniency.
+- Python syntax follows [Grammar Grove's tree-sitter-python](https://github.com/grammar-grove/tree-sitter-python) and
+  shares its limitations.
 
 ## Develop
 
