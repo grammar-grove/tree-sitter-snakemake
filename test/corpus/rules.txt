@@ -413,8 +413,8 @@ else:    3
 (module
   (if_statement
     condition: (true)
-    (line_continuation)
     consequence: (block
+      (line_continuation)
       (integer)
       (line_continuation)
       (integer))

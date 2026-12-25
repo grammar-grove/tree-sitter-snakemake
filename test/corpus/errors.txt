@@ -49,10 +49,10 @@ def test_incomplete_call():
   (function_definition
     (identifier)
     (parameters)
-    (ERROR
-      (identifier))
-    (comment)
     (block
+      (ERROR
+        (identifier))
+      (comment)
       (function_definition
         (identifier)
         (parameters)
@@ -62,9 +62,9 @@ def test_incomplete_call():
   (function_definition
     (identifier)
     (parameters)
-    (ERROR)
-    (comment)
     (block
+      (ERROR)
+      (comment)
       (class_definition
         (identifier)
         (comment)

@@ -1,5 +1,5 @@
 // Vendored from https://github.com/grammar-grove/tree-sitter-python (grammar.js) ~keep
-// at 371d023ddf4eb4caf0879807364e2f5ebe206209 by grammar-grove's grammars:sync. Do not edit: change grammar.js. ~keep
+// at 09a09388be98d0e149bdfd068652d9deafc19635 by grammar-grove's grammars:sync. Do not edit: change grammar.js. ~keep
 // Copyright (c) 2016 Max Brunsfeld ~keep
 // Copyright (c) 2026 Grammar Grove contributors ~keep
 // MIT license, see ../LICENSE. ~keep
@@ -466,9 +466,10 @@ export default grammar({
 
     decorator: ($) => seq("@", $.expression, $._newline),
 
-    _suite: ($) => choice(alias($._simple_statements, $.block), seq($._indent, $.block), alias($._newline, $.block)),
+    _suite: ($) => choice(alias($._simple_statements, $.block), $.block, alias($._newline, $.block)),
 
-    block: ($) => seq(repeat($._statement), $._dedent),
+    // The indent opens the block, so that comments before the first statement are inside it.
+    block: ($) => seq($._indent, repeat($._statement), $._dedent),
 
     expression_list: ($) =>
       prec.right(seq($.expression, choice(",", seq(repeat1(seq(",", $.expression)), optional(","))))),

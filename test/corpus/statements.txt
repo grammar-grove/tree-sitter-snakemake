@@ -1131,10 +1131,10 @@ if a:
 (module
   (if_statement
     (identifier)
-    (comment)
-    (comment)
-    (comment)
     (block
+      (comment)
+      (comment)
+      (comment)
       (identifier)
       (comment)
       (identifier))))
@@ -1652,3 +1652,49 @@ y = 2
   (assignment
     (identifier)
     (integer)))
+
+================================================================================
+Comments before the first statement of a block
+================================================================================
+
+def f():
+    # one
+    x
+
+class C:
+# two
+
+    # three
+    pass
+
+match x:
+    # four
+    case 1:
+        # five
+        pass
+
+--------------------------------------------------------------------------------
+
+(module
+  (function_definition
+    (identifier)
+    (parameters)
+    (block
+      (comment)
+      (identifier)))
+  (class_definition
+    (identifier)
+    (block
+      (comment)
+      (comment)
+      (pass_statement)))
+  (match_statement
+    (identifier)
+    (block
+      (comment)
+      (case_clause
+        (case_pattern
+          (integer))
+        (block
+          (comment)
+          (pass_statement))))))

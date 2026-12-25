@@ -418,6 +418,9 @@ bool tree_sitter_snakemake_external_scanner_scan(void *payload, TSLexer *lexer, 
     // The indentation of a joined line is the one before its first backslash, unless that is zero.
     uint16_t continued_indent_length = 0;
     int32_t first_comment_indent_length = -1;
+    // An indent stands before the first comment of its block, or else at the first code, so that the block holds the
+    // comments that open it and no space before them.
+    bool indent_marked = false;
     for (;;) {
         if (lexer->lookahead == '\n') {
             found_end_of_line = true;
@@ -462,12 +465,21 @@ bool tree_sitter_snakemake_external_scanner_scan(void *payload, TSLexer *lexer, 
                 }
             }
             skipped_extra = true;
+            if (!indent_marked && valid_symbols[INDENT] && !error_recovery_mode) {
+                lexer->mark_end(lexer);
+                indent_marked = true;
+            }
             while (lexer->lookahead && lexer->lookahead != '\n' && lexer->lookahead != '\r') {
                 skip(lexer);
             }
             skip(lexer);
             indent_length = 0;
         } else if (lexer->lookahead == '\\') {
+            // An indent stands before a continuation too, which it would otherwise swallow.
+            if (!indent_marked && found_end_of_line && valid_symbols[INDENT] && !error_recovery_mode) {
+                lexer->mark_end(lexer);
+                indent_marked = true;
+            }
             advance(lexer);
             bool carriage_return = lexer->lookahead == '\r';
             if (carriage_return) {
@@ -521,6 +533,9 @@ bool tree_sitter_snakemake_external_scanner_scan(void *payload, TSLexer *lexer, 
 
             if (valid_symbols[INDENT] && indent_length > current_indent_length) {
                 array_push(&scanner->indents, indent_length);
+                if (!indent_marked && !error_recovery_mode) {
+                    lexer->mark_end(lexer);
+                }
                 lexer->result_symbol = INDENT;
                 return true;
             }
