@@ -87,68 +87,86 @@
       "type": "CHOICE",
       "members": [
         {
-          "type": "SYMBOL",
-          "name": "future_import_statement"
+          "type": "CHOICE",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "future_import_statement"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "import_statement"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "import_from_statement"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "print_statement"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "assert_statement"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "expression_statement"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "return_statement"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "delete_statement"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "raise_statement"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "pass_statement"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "break_statement"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "continue_statement"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "global_statement"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "nonlocal_statement"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "exec_statement"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "type_alias_statement"
+            }
+          ]
         },
         {
-          "type": "SYMBOL",
-          "name": "import_statement"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "import_from_statement"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "print_statement"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "assert_statement"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "expression_statement"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "return_statement"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "delete_statement"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "raise_statement"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "pass_statement"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "break_statement"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "continue_statement"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "global_statement"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "nonlocal_statement"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "exec_statement"
-        },
-        {
-          "type": "SYMBOL",
-          "name": "type_alias_statement"
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "_PYTHON_ANNOTATION"
+            },
+            {
+              "type": "SYMBOL",
+              "name": "expression_statement"
+            }
+          ]
         }
       ]
     },
@@ -6922,6 +6940,10 @@
                 },
                 {
                   "type": "STRING",
+                  "value": "subworkflow"
+                },
+                {
+                  "type": "STRING",
                   "value": "use"
                 }
               ]
@@ -7202,6 +7224,10 @@
           "value": ":"
         },
         {
+          "type": "SYMBOL",
+          "name": "_PYTHON_BODY_START"
+        },
+        {
           "type": "FIELD",
           "name": "body",
           "content": {
@@ -7320,6 +7346,10 @@
         {
           "type": "SYMBOL",
           "name": "module_definition"
+        },
+        {
+          "type": "SYMBOL",
+          "name": "subworkflow_definition"
         }
       ]
     },
@@ -8005,6 +8035,10 @@
           "value": ":"
         },
         {
+          "type": "SYMBOL",
+          "name": "_PYTHON_BODY_START"
+        },
+        {
           "type": "FIELD",
           "name": "body",
           "content": {
@@ -8047,6 +8081,130 @@
           "content": {
             "type": "SYMBOL",
             "name": "module_body"
+          }
+        }
+      ]
+    },
+    "subworkflow_definition": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "STRING",
+          "value": "subworkflow"
+        },
+        {
+          "type": "FIELD",
+          "name": "name",
+          "content": {
+            "type": "SYMBOL",
+            "name": "identifier"
+          }
+        },
+        {
+          "type": "STRING",
+          "value": ":"
+        },
+        {
+          "type": "FIELD",
+          "name": "body",
+          "content": {
+            "type": "ALIAS",
+            "content": {
+              "type": "SYMBOL",
+              "name": "_subworkflow_body"
+            },
+            "named": true,
+            "value": "module_body"
+          }
+        }
+      ]
+    },
+    "_subworkflow_body": {
+      "type": "CHOICE",
+      "members": [
+        {
+          "type": "SEQ",
+          "members": [
+            {
+              "type": "SYMBOL",
+              "name": "_indent"
+            },
+            {
+              "type": "REPEAT",
+              "content": {
+                "type": "CHOICE",
+                "members": [
+                  {
+                    "type": "SYMBOL",
+                    "name": "_docstring"
+                  },
+                  {
+                    "type": "SYMBOL",
+                    "name": "_subworkflow_directive"
+                  }
+                ]
+              }
+            },
+            {
+              "type": "SYMBOL",
+              "name": "_dedent"
+            }
+          ]
+        },
+        {
+          "type": "SYMBOL",
+          "name": "_newline"
+        }
+      ]
+    },
+    "_subworkflow_directive": {
+      "type": "ALIAS",
+      "content": {
+        "type": "CHOICE",
+        "members": [
+          {
+            "type": "SYMBOL",
+            "name": "_subworkflow_directive_wc_none"
+          }
+        ]
+      },
+      "named": true,
+      "value": "directive"
+    },
+    "_subworkflow_directive_wc_none": {
+      "type": "SEQ",
+      "members": [
+        {
+          "type": "FIELD",
+          "name": "name",
+          "content": {
+            "type": "CHOICE",
+            "members": [
+              {
+                "type": "STRING",
+                "value": "configfile"
+              },
+              {
+                "type": "STRING",
+                "value": "snakefile"
+              },
+              {
+                "type": "STRING",
+                "value": "workdir"
+              }
+            ]
+          }
+        },
+        {
+          "type": "STRING",
+          "value": ":"
+        },
+        {
+          "type": "FIELD",
+          "name": "arguments",
+          "content": {
+            "type": "SYMBOL",
+            "name": "_directive_parameters_wc_none"
           }
         }
       ]
@@ -9127,6 +9285,14 @@
     {
       "type": "SYMBOL",
       "name": "_IN_DIRECTIVE_PARAMETERS"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_PYTHON_BODY_START"
+    },
+    {
+      "type": "SYMBOL",
+      "name": "_PYTHON_ANNOTATION"
     }
   ],
   "inline": [
@@ -9138,7 +9304,8 @@
     "keyword_identifier",
     "_simple_directive",
     "_rule_directive",
-    "_module_directive"
+    "_module_directive",
+    "_subworkflow_directive"
   ],
   "supertypes": [
     "expression_statement",

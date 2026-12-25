@@ -22,9 +22,8 @@ pins it by commit. Versions are GitHub tags and releases; it is not published to
 
 ## Known limitations
 
-- `subworkflow` blocks were removed in Snakemake 8 and do not parse; use `module`.
-- A line in Python code, such as a `run:` block, that starts with a directive name followed by `:` is read as that
-  directive. Snakemake reads it the same way outside `run:`.
+- Outside `run:` and `onstart:`, `onsuccess:` and `onerror:` blocks, a line that starts with a directive name followed
+  by `:` is read as that directive, as Snakemake reads it.
 - Rule, module and `use rule` bodies are not checked for which directive values or combinations Snakemake allows.
 - Python syntax follows [Grammar Grove's tree-sitter-python](https://github.com/grammar-grove/tree-sitter-python) and
   shares its limitations.

@@ -156,6 +156,7 @@
   "rule"
   "checkpoint"
   "module"
+  "subworkflow"
 ] @keyword
 
 ; Top level directives (eg. configfile, include)
@@ -176,6 +177,9 @@ body: (_
   name: (identifier) @type)
 
 (checkpoint_definition
+  name: (identifier) @type)
+
+(subworkflow_definition
   name: (identifier) @type)
 
 ; Rule imports

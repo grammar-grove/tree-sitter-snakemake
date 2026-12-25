@@ -56,6 +56,7 @@
   (checkpoint_definition)
   (rule_inheritance)
   (module_definition)
+  (subworkflow_definition)
   (directive)
 ] @indent.begin
   (#set! indent.immediate 1))

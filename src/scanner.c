@@ -26,7 +26,9 @@ enum TokenType {
     DISALLOW_WC,
     WILDCARD_DEF_OPEN,
     WILDCARD_INTERP_OPEN,
-    IN_DIRECTIVE_PARAMETERS
+    IN_DIRECTIVE_PARAMETERS,
+    PYTHON_BODY_START,
+    PYTHON_ANNOTATION
 };
 
 typedef enum { NONE, DEFINITION, INTERPOLATION } AllowWildcard;
@@ -104,6 +106,10 @@ typedef struct {
     Array(Delimiter) delimiters;
     AllowWildcard allow_wc;
     bool inside_interpolated_string;
+    // Set from the colon of a `run:` or `on...:` body until it is indented or ends on its line.
+    bool python_body_pending;
+    // The number of indents inside that body, or 0 outside one.
+    uint16_t python_body_depth;
 } Scanner;
 
 
@@ -241,6 +247,117 @@ static inline void advance(TSLexer *lexer) { lexer->advance(lexer, false); }
 
 static inline void skip(TSLexer *lexer) { lexer->advance(lexer, true); }
 
+// The words that otherwise start a Snakemake construct.
+static const char *const CONSTRUCT_WORDS[] = {
+    "checkpoint",   "conda",     "configfile", "container",       "containerized", "envvars",   "include",
+    "inputflags",   "localrules", "module",    "onerror",         "onstart",       "onsuccess", "outputflags",
+    "pathvars",     "pepfile",   "pepschema",  "report",          "resource_scopes", "rule",    "ruleorder",
+    "scattergather", "singularity", "storage", "subworkflow",     "use",           "wildcard_constraints",
+    "workdir",
+};
+
+#define MAX_WORD 24
+
+static void skip_string(TSLexer *lexer) {
+    int32_t quote = lexer->lookahead;
+    uint32_t opening = 0;
+    while (lexer->lookahead == quote && opening < 3) {
+        advance(lexer);
+        opening++;
+    }
+    if (opening == 2) {
+        return;
+    }
+    uint32_t closing = 0;
+    while (!lexer->eof(lexer) && closing < opening && (opening == 3 || lexer->lookahead != '\n')) {
+        if (lexer->lookahead == quote) {
+            closing++;
+        } else {
+            closing = 0;
+            if (lexer->lookahead == '\\') {
+                advance(lexer);
+            }
+        }
+        advance(lexer);
+    }
+}
+
+// Whether the line reads as `word: type` or `word: type = value`, `consumed` being the start of the word that has
+// been read already. A list of values, as in `include: "a", "b"`, is not an annotation.
+static bool match_annotation(TSLexer *lexer, const char *consumed, size_t length) {
+    char word[MAX_WORD];
+    memcpy(word, consumed, length);
+    while (is_name_char(lexer->lookahead)) {
+        if (length + 1 >= MAX_WORD || lexer->lookahead > 127) {
+            return false;
+        }
+        word[length++] = (char)lexer->lookahead;
+        advance(lexer);
+    }
+    word[length] = '\0';
+
+    bool found = false;
+    for (size_t i = 0; i < sizeof(CONSTRUCT_WORDS) / sizeof(CONSTRUCT_WORDS[0]); i++) {
+        found = found || strcmp(word, CONSTRUCT_WORDS[i]) == 0;
+    }
+    if (!found) {
+        return false;
+    }
+    skip_blanks(lexer);
+    if (lexer->lookahead != ':') {
+        return false;
+    }
+    advance(lexer);
+    if (lexer->lookahead == '=') {
+        return false;
+    }
+    skip_blanks(lexer);
+    // The type may start on a continued line.
+    while (lexer->lookahead == '\\') {
+        advance(lexer);
+        if (lexer->lookahead == '\r') {
+            advance(lexer);
+        }
+        if (lexer->lookahead != '\n') {
+            return false;
+        }
+        advance(lexer);
+        skip_blanks(lexer);
+    }
+    if (lexer->lookahead == '#' || lexer->lookahead == '\n' || lexer->lookahead == '\r' || lexer->eof(lexer)) {
+        return false;
+    }
+
+    uint32_t depth = 0;
+    while (!lexer->eof(lexer)) {
+        int32_t c = lexer->lookahead;
+        if (c == '\'' || c == '"') {
+            skip_string(lexer);
+            continue;
+        }
+        if (depth == 0) {
+            if (c == ',') {
+                return false;
+            }
+            if (c == '=' || c == ';' || c == '#' || c == '\n') {
+                break;
+            }
+        }
+        if (c == '(' || c == '[' || c == '{') {
+            depth++;
+        } else if ((c == ')' || c == ']' || c == '}') && depth > 0) {
+            depth--;
+        } else if (c == '\\') {
+            advance(lexer);
+            if (lexer->lookahead == '\r') {
+                advance(lexer);
+            }
+        }
+        advance(lexer);
+    }
+    return true;
+}
+
 bool tree_sitter_snakemake_external_scanner_scan(void *payload, TSLexer *lexer, const bool *valid_symbols) {
     Scanner *scanner = (Scanner *)payload;
 
@@ -272,6 +389,12 @@ bool tree_sitter_snakemake_external_scanner_scan(void *payload, TSLexer *lexer, 
         if (!error_recovery_mode) {
             return true;
         }
+    }
+
+    if (valid_symbols[PYTHON_BODY_START] && !error_recovery_mode) {
+        scanner->python_body_pending = true;
+        lexer->result_symbol = PYTHON_BODY_START;
+        return true;
     }
 
     bool advanced_once = false;
@@ -533,6 +656,10 @@ bool tree_sitter_snakemake_external_scanner_scan(void *payload, TSLexer *lexer, 
 
             if (valid_symbols[INDENT] && indent_length > current_indent_length) {
                 array_push(&scanner->indents, indent_length);
+                if (scanner->python_body_pending) {
+                    scanner->python_body_pending = false;
+                    scanner->python_body_depth = (uint16_t)(scanner->indents.size - 1);
+                }
                 if (!indent_marked && !error_recovery_mode) {
                     lexer->mark_end(lexer);
                 }
@@ -548,12 +675,16 @@ bool tree_sitter_snakemake_external_scanner_scan(void *payload, TSLexer *lexer, 
                 // whose indentation matches the current block.
                 first_comment_indent_length < (int32_t)current_indent_length) {
                 array_pop(&scanner->indents);
+                if (scanner->indents.size <= scanner->python_body_depth) {
+                    scanner->python_body_depth = 0;
+                }
                 lexer->result_symbol = DEDENT;
                 return true;
             }
         }
 
         if (valid_symbols[NEWLINE] && !error_recovery_mode) {
+            scanner->python_body_pending = false;
             lexer->result_symbol = NEWLINE;
             return true;
         }
@@ -565,8 +696,14 @@ bool tree_sitter_snakemake_external_scanner_scan(void *payload, TSLexer *lexer, 
         return true;
     }
 
+    bool may_be_annotation = valid_symbols[PYTHON_ANNOTATION] && !error_recovery_mode &&
+                             (scanner->python_body_pending || scanner->python_body_depth > 0);
+
     if (first_comment_indent_length == -1 && valid_symbols[STRING_START]) {
         Delimiter delimiter = new_delimiter();
+        // The letters read as a string prefix, which may instead start a directive name.
+        char prefix[4];
+        size_t prefix_length = 0;
 
         bool has_flags = false;
         while (lexer->lookahead) {
@@ -582,6 +719,9 @@ bool tree_sitter_snakemake_external_scanner_scan(void *payload, TSLexer *lexer, 
                 break;
             }
             has_flags = true;
+            if (prefix_length < sizeof(prefix)) {
+                prefix[prefix_length++] = (char)lexer->lookahead;
+            }
             advance(lexer);
         }
 
@@ -621,6 +761,10 @@ bool tree_sitter_snakemake_external_scanner_scan(void *payload, TSLexer *lexer, 
             scanner->inside_interpolated_string = is_format(&delimiter) || is_template(&delimiter);
             return true;
         }
+        if (may_be_annotation && prefix_length < sizeof(prefix) && match_annotation(lexer, prefix, prefix_length)) {
+            lexer->result_symbol = PYTHON_ANNOTATION;
+            return true;
+        }
         if (has_flags) {
             return false;
         }
@@ -636,6 +780,9 @@ unsigned tree_sitter_snakemake_external_scanner_serialize(void *payload, char *b
 
     buffer[size++] = (char)scanner->allow_wc;
     buffer[size++] = (char)scanner->inside_interpolated_string;
+    buffer[size++] = (char)scanner->python_body_pending;
+    buffer[size++] = (char)(scanner->python_body_depth & 0xFF);
+    buffer[size++] = (char)(scanner->python_body_depth >> 8);
 
     size_t delimiter_count = scanner->delimiters.size;
     if (delimiter_count > UINT8_MAX) {
@@ -667,12 +814,17 @@ void tree_sitter_snakemake_external_scanner_deserialize(void *payload, const cha
     array_delete(&scanner->indents);
     array_push(&scanner->indents, 0);
     scanner->inside_interpolated_string = false;
+    scanner->python_body_pending = false;
+    scanner->python_body_depth = 0;
 
     if (length > 0) {
         size_t size = 0;
 
         scanner->allow_wc = (AllowWildcard)buffer[size++];
         scanner->inside_interpolated_string = (bool)buffer[size++];
+        scanner->python_body_pending = (bool)buffer[size++];
+        scanner->python_body_depth = (uint16_t)((unsigned char)buffer[size] | ((unsigned char)buffer[size + 1] << 8));
+        size += 2;
 
         size_t delimiter_count = (uint8_t)buffer[size++];
         if (delimiter_count > 0) {

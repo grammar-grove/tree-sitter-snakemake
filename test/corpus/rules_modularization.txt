@@ -193,3 +193,48 @@ module:
               (string_start)
               (string_content)
               (string_end))))))))
+
+===============================================================================
+Subworkflow
+===============================================================================
+
+subworkflow other:
+    workdir: "../other"
+    snakefile: "../other/Snakefile"
+    configfile: "config.yaml"
+
+subworkflow = 1
+subworkflow: int = 2
+
+-------------------------------------------------------------------------------
+
+(module
+  (subworkflow_definition
+    name: (identifier)
+    body: (module_body
+      (directive
+        arguments: (directive_parameters
+          (string
+            (string_start)
+            (string_content)
+            (string_end))))
+      (directive
+        arguments: (directive_parameters
+          (string
+            (string_start)
+            (string_content)
+            (string_end))))
+      (directive
+        arguments: (directive_parameters
+          (string
+            (string_start)
+            (string_content)
+            (string_end))))))
+  (assignment
+    left: (identifier)
+    right: (integer))
+  (assignment
+    left: (identifier)
+    type: (type
+      (identifier))
+    right: (integer)))

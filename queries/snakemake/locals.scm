@@ -56,6 +56,9 @@
 (module_definition
   name: (identifier) @local.definition.type) @local.scope
 
+(subworkflow_definition
+  name: (identifier) @local.definition.type) @local.scope
+
 ; use rule A from X
 (rule_import (rule_import_list (identifier) @local.definition.import) . module_name: (identifier) .) @local.scope
 

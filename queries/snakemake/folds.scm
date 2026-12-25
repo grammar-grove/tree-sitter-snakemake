@@ -29,5 +29,6 @@
   (rule_definition)
   (rule_inheritance)
   (module_definition)
+  (subworkflow_definition)
   (checkpoint_definition)
 ] @fold

@@ -407,7 +407,8 @@ if True:
         1
     \
 2
-else:    3
+else:
+    3
 -------------------------------------------------------------------------------
 
 (module
@@ -421,3 +422,80 @@ else:    3
     alternative: (else_clause
       body: (block
         (integer)))))
+
+===============================================================================
+Annotations named like directives in run and onstart blocks
+===============================================================================
+
+rule a:
+    run:
+        report: str = "r"
+        x = 1
+        # c
+        if x:
+            storage: dict = {}
+        rule: str
+
+onstart:
+    include: "a"
+    include: "a", "b"
+
+include: "b.smk"
+
+-------------------------------------------------------------------------------
+
+(module
+  (rule_definition
+    name: (identifier)
+    body: (rule_body
+      (directive
+        body: (block
+          (assignment
+            left: (identifier)
+            type: (type
+              (identifier))
+            right: (string
+              (string_start)
+              (string_content)
+              (string_end)))
+          (assignment
+            left: (identifier)
+            right: (integer))
+          (comment)
+          (if_statement
+            condition: (identifier)
+            consequence: (block
+              (assignment
+                left: (identifier)
+                type: (type
+                  (identifier))
+                right: (dictionary))))
+          (assignment
+            left: (identifier)
+            type: (type
+              (identifier)))))))
+  (directive
+    body: (block
+      (assignment
+        left: (identifier)
+        type: (type
+          (string
+            (string_start)
+            (string_content)
+            (string_end))))
+      (directive
+        arguments: (directive_parameters
+          (string
+            (string_start)
+            (string_content)
+            (string_end))
+          (string
+            (string_start)
+            (string_content)
+            (string_end))))))
+  (directive
+    arguments: (directive_parameters
+      (string
+        (string_start)
+        (string_content)
+        (string_end)))))

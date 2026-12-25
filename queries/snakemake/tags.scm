@@ -12,6 +12,10 @@
 (module_definition
   name: (identifier) @name) @definition.module
 
+; `subworkflow other:`
+(subworkflow_definition
+  name: (identifier) @name) @definition.module
+
 ; `use rule * from qc as qc_*`
 (rule_import
   module_name: (identifier) @name) @reference.module

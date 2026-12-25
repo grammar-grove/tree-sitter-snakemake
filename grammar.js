@@ -31,6 +31,7 @@ const KEYWORD_NAMES = [
   "rule",
   "ruleorder",
   "storage",
+  "subworkflow",
   "use",
 ];
 
@@ -49,9 +50,14 @@ module.exports = grammar(PYTHON, {
       $._WILDCARD_DEF_OPEN,
       $._WILDCARD_INTERP_OPEN,
       $._IN_DIRECTIVE_PARAMETERS, // this is a sentinel token and is never emitted
+      // Zero-width marks: where the body of `run:` or `on...:` starts, and, inside one, a line such
+      // as `report: str` that is a Python annotation although it starts with a directive name.
+      $._PYTHON_BODY_START,
+      $._PYTHON_ANNOTATION,
     ]),
 
-  inline: ($, original) => original.concat([$._simple_directive, $._rule_directive, $._module_directive]),
+  inline: ($, original) =>
+    original.concat([$._simple_directive, $._rule_directive, $._module_directive, $._subworkflow_directive]),
 
   rules: {
     // Directive names stay ordinary identifiers in statements such as `report = f()` in a `run:` block.
@@ -60,6 +66,8 @@ module.exports = grammar(PYTHON, {
     _compound_statement: ($, original) => choice(original, $._compound_directive),
 
     _statement: ($, original) => choice(original, $._simple_directive, $.rule_import),
+
+    _simple_statement: ($, original) => choice(original, seq($._PYTHON_ANNOTATION, $.expression_statement)),
 
     _simple_directive: ($) =>
       alias(
@@ -80,7 +88,8 @@ module.exports = grammar(PYTHON, {
     _simple_directive_wc_none: ($) =>
       new_directive(choice(...GLOBAL_DIRECTIVES), "arguments", $._directive_parameters_wc_none),
 
-    _simple_directive_block: ($) => new_directive(choice("onerror", "onstart", "onsuccess"), "body", $._suite),
+    _simple_directive_block: ($) =>
+      seq(field("name", choice("onerror", "onstart", "onsuccess")), ":", $._PYTHON_BODY_START, field("body", $._suite)),
 
     localrules_directive: ($) => new_directive("localrules", "arguments", $._directive_parameters_identifiers),
     ruleorder_directive: ($) => new_directive("ruleorder", "arguments", $._directive_parameters_ruleorder),
@@ -95,7 +104,13 @@ module.exports = grammar(PYTHON, {
       ),
 
     _compound_directive: ($) =>
-      choice($.rule_definition, $.checkpoint_definition, $.rule_inheritance, $.module_definition),
+      choice(
+        $.rule_definition,
+        $.checkpoint_definition,
+        $.rule_inheritance,
+        $.module_definition,
+        $.subworkflow_definition,
+      ),
 
     rule_definition: ($) => seq("rule", optional(field("name", $.identifier)), ":", field("body", $._rule_suite)),
 
@@ -198,10 +213,22 @@ module.exports = grammar(PYTHON, {
       ),
 
     // Rule directives with code blocks
-    _rule_directive_block: ($) => new_directive("run", "body", $._suite),
+    _rule_directive_block: ($) => seq(field("name", "run"), ":", $._PYTHON_BODY_START, field("body", $._suite)),
 
     // The name may instead be given by a `name:` directive in the body.
     module_definition: ($) => seq("module", optional(field("name", $.identifier)), ":", field("body", $.module_body)),
+
+    // Removed in Snakemake 8, still found in older workflows.
+    subworkflow_definition: ($) =>
+      seq("subworkflow", field("name", $.identifier), ":", field("body", alias($._subworkflow_body, $.module_body))),
+
+    _subworkflow_body: ($) =>
+      choice(seq($._indent, repeat(choice($._docstring, $._subworkflow_directive)), $._dedent), $._newline),
+
+    _subworkflow_directive: ($) => alias(choice($._subworkflow_directive_wc_none), $.directive),
+
+    _subworkflow_directive_wc_none: ($) =>
+      new_directive(choice("configfile", "snakefile", "workdir"), "arguments", $._directive_parameters_wc_none),
 
     module_body: ($) =>
       choice(seq($._indent, repeat(choice($._docstring, $._module_directive)), $._dedent), $._newline),

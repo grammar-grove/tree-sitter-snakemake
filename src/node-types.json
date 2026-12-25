@@ -816,6 +816,10 @@
           "named": true
         },
         {
+          "type": "subworkflow_definition",
+          "named": true
+        },
+        {
           "type": "try_statement",
           "named": true
         },
@@ -3030,6 +3034,10 @@
           "named": true
         },
         {
+          "type": "subworkflow_definition",
+          "named": true
+        },
+        {
           "type": "try_statement",
           "named": true
         },
@@ -3702,6 +3710,32 @@
         "types": [
           {
             "type": "primary_expression",
+            "named": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "type": "subworkflow_definition",
+    "named": true,
+    "fields": {
+      "body": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "module_body",
+            "named": true
+          }
+        ]
+      },
+      "name": {
+        "multiple": false,
+        "required": true,
+        "types": [
+          {
+            "type": "identifier",
             "named": true
           }
         ]
@@ -4826,6 +4860,10 @@
   {
     "type": "string_start",
     "named": true
+  },
+  {
+    "type": "subworkflow",
+    "named": false
   },
   {
     "type": "template_engine",
