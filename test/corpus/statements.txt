@@ -1670,3 +1670,62 @@ def f():
           function: (identifier)
           arguments: (argument_list
             (identifier)))))))
+
+================================================================================
+Long runs of line continuations
+================================================================================
+
+x = 1
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+\
+y = 2
+
+--------------------------------------------------------------------------------
+
+(module
+  (expression_statement
+    (assignment
+      (identifier)
+      (integer)))
+  (line_continuation)
+  (line_continuation)
+  (line_continuation)
+  (line_continuation)
+  (line_continuation)
+  (line_continuation)
+  (line_continuation)
+  (line_continuation)
+  (line_continuation)
+  (line_continuation)
+  (line_continuation)
+  (line_continuation)
+  (line_continuation)
+  (line_continuation)
+  (line_continuation)
+  (line_continuation)
+  (line_continuation)
+  (line_continuation)
+  (line_continuation)
+  (line_continuation)
+  (expression_statement
+    (assignment
+      (identifier)
+      (integer))))

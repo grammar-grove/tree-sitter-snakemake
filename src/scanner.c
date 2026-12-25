@@ -39,6 +39,8 @@ typedef enum {
     Bytes = 1 << 6,
 } Flags;
 
+#define MAX_SKIPPED_CONTINUATIONS 16
+
 typedef struct {
     char flags;
 } Delimiter;
@@ -388,6 +390,7 @@ bool tree_sitter_snakemake_external_scanner_scan(void *payload, TSLexer *lexer, 
     lexer->mark_end(lexer);
 
     bool found_end_of_line = false;
+    uint32_t skipped_continuations = 0;
     uint16_t indent_length = 0;
     int32_t first_comment_indent_length = -1;
     for (;;) {
@@ -428,6 +431,13 @@ bool tree_sitter_snakemake_external_scanner_scan(void *payload, TSLexer *lexer, 
                 skip(lexer);
             }
             if (lexer->lookahead == '\n' || lexer->eof(lexer)) {
+                // With no layout token to find from here, give up after a few continuations and leave
+                // them to the lexer: reading the whole run every time would be quadratic.
+                if (++skipped_continuations > MAX_SKIPPED_CONTINUATIONS &&
+                    (!found_end_of_line ||
+                     (!valid_symbols[NEWLINE] && !valid_symbols[INDENT] && !valid_symbols[DEDENT]))) {
+                    return false;
+                }
                 skip(lexer);
             } else {
                 return false;
